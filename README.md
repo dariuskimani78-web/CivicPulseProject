@@ -6,12 +6,14 @@ CivicPulse is a web application for reporting and managing local infrastructure 
 
 - `backend/main.py` - FastAPI backend, authentication, report processing, incident clustering, and work-order endpoints.
 - `frontend/index.html` - browser interface for citizens, planners, and administrators.
+- `database/schema.sql` - PostgreSQL/PostGIS schema for the application.
+- `database/seed.sql` - synthetic sample incident and work-order data.
 
 ## Requirements
 
 - Python 3.10 or later
 - PostgreSQL with PostGIS
-- A database with the `clusters`, `reports`, and `work_orders` tables. The backend creates the `users` table if needed; database migrations for the other tables are not included.
+- The `psql` client and permission to create the PostGIS extension and application tables in a fresh test database. `database/schema.sql` provisions those tables; the backend also creates `users` if needed.
 
 Install the backend packages:
 
@@ -19,9 +21,20 @@ Install the backend packages:
 python -m pip install fastapi "uvicorn[standard]" "psycopg[binary]" python-multipart
 ```
 
+## Database setup
+
+Use a fresh, dedicated test database. The schema enables PostGIS and creates the application tables; creating the extension may require database-owner privileges. Then load the schema and synthetic sample data:
+
+```powershell
+psql "$env:DATABASE_URL" -v ON_ERROR_STOP=1 -f database/schema.sql
+psql "$env:DATABASE_URL" -v ON_ERROR_STOP=1 -f database/seed.sql
+```
+
+These files are not a dump of a live database. They contain no real user records, credentials, or photographs. Do not run them against production data.
+
 ## Run locally
 
-Set `DATABASE_URL` in PowerShell to a local or test database connection string. To provision an initial Admin account, also set `ADMIN_EMAIL` and `ADMIN_PASSWORD`; the password must be at least 12 characters. Keep credentials out of source control.
+Set `DATABASE_URL` in PowerShell to the connection string for the test database. To provision an initial Admin account, also set `ADMIN_EMAIL` and `ADMIN_PASSWORD`; the password must be at least 12 characters. Keep credentials out of source control.
 
 From the project directory:
 
