@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CivicPulse - Interactive Map & Report Portal</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 24px;
+      background-color: #f5f7fa;
+      color: #1f2937;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .role-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+    .role-box label {
+      margin-top: 0;
+      white-space: nowrap;
+    }
+    .role-box select {
+      width: auto;
+      margin-top: 0;
+      padding: 6px 10px;
+    }
+    .kpi-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 900px) {
+      .kpi-bar {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    .kpi-card {
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .kpi-label {
+      font-size: 0.8rem;
+      font-weight: bold;
+      color: #4b5563;
+      text-transform: uppercase;
+    }
+    .kpi-value {
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin-top: 4px;
+      color: #111827;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 16px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 16px;
+    }
+    #admin-panel {
+      margin-bottom: 16px;
+    }
+    #map {
+      height: 360px;
+      width: 100%;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      border: 1px solid #cbd5e1;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+    .coord-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    input, select, textarea, button {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px;
+      box-sizing: border-box;
+    }
+    button {
+      margin-top: 14px;
+      background-color: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-export {
+      margin-top: 8px;
+      padding: 7px 12px;
+      font-size: 0.88rem;
+      background-color: #0f766e;
+    }
+    .cluster-item, .wo-item {
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 10px;
+      margin-top: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .cluster-item:hover {
+      border-color: #2563eb;
+      background-color: #f8fafc;
+    }
+    .wo-item {
+      cursor: default;
+    }
+    .btn-reports {
+      margin-top: 8px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      background-color: #374151;
+    }
+    .cluster-reports-panel {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed #d1d5db;
+    }
+    .report-entry {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 5px;
+      padding: 8px;
+      margin-top: 6px;
+      font-size: 0.9rem;
+    }
+    .report-entry img {
+      display: block;
+      max-width: 100%;
+      max-height: 160px;
+      margin-top: 6px;
+      border-radius: 4px;
+      border: 1px solid #d1d5db;
+    }
+    .user-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .user-table th,
+    .user-table td {
+      padding: 8px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+    }
+    .wo-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .wo-actions button {
+      margin-top: 0;
+      padding: 6px 10px;
+      font-size: 0.9rem;
+    }
+    .btn-progress {
+      background-color: #d97706;
+    }
+    .btn-resolve {
+      background-color: #059669;
+    }
+    #submit-status, #wo-status {
+      margin-top: 10px;
+      font-weight: bold;
+      color: #065f46;
+    }
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(30, 64, 175, 0.88));
+    }
+    .login-overlay.hidden {
+      display: none;
+    }
+    .login-card {
+      width: min(420px, 100%);
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+    }
+    .login-brand {
+      margin: 0 0 4px;
+      color: #1d4ed8;
+      font-size: 1.6rem;
+    }
+    .login-subtitle {
+      margin: 0 0 20px;
+      color: #64748b;
+    }
+    .login-role-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .login-role-grid label {
+      margin: 0;
+    }
+    .role-option {
+      display: block;
+      margin: 0;
+      padding: 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .role-option input {
+      width: auto;
+      margin: 0 6px 0 0;
+    }
+    .login-card input[type="email"],
+    .login-card input[type="password"] {
+      padding: 10px;
+    }
+    .login-card button {
+      padding: 11px;
+    }
+    #login-error {
+      min-height: 20px;
+      margin: 10px 0 0;
+      color: #b91c1c;
+      font-size: 0.9rem;
+      font-weight: bold;
+    }
+    .btn-logout {
+      width: auto;
+      margin: 0;
+      padding: 7px 10px;
+      background: #475569;
+    }
+  </style>
+</head>
+<body>
+  <div id="login-overlay" class="login-overlay">
+    <form id="login-form" class="login-card">
+      <h2 class="login-brand">CivicPulse</h2>
+      <p class="login-subtitle">Sign in to the geospatial reporting portal</p>
+
+      <label for="login-email">Email</label>
+      <input type="email" id="login-email" placeholder="name@example.com" autocomplete="email" required />
+
+      <label for="login-password">Password</label>
+      <input type="password" id="login-password" placeholder="Enter your password" autocomplete="current-password" required />
+
+      <label>Login as</label>
+      <div class="login-role-grid">
+        <label class="role-option">
+          <input type="radio" name="login-role" value="Citizen" checked />
+          Citizen
+        </label>
+        <label class="role-option">
+          <input type="radio" name="login-role" value="Planner" />
+          Planner
+        </label>
+        <label class="role-option">
+          <input type="radio" name="login-role" value="Admin" />
+          Admin
+        </label>
+      </div>
+
+      <button type="submit">Sign in</button>
+      <p id="login-error"></p>
+    </form>
+  </div>
+
+  <div class="topbar">
+    <h1 style="margin: 0;">CivicPulse Geospatial Portal</h1>
+    <div class="role-box">
+      <label for="active-role">Active Role:</label>
+      <select id="active-role" onchange="applyRoleUI()">
+        <option value="Citizen">Citizen</option>
+        <option value="Planner">Planner</option>
+        <option value="Admin">Admin</option>
+      </select>
+      <button type="button" class="btn-logout" onclick="logout()">Sign out</button>
+    </div>
+  </div>
+
+  <div class="kpi-bar">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Clusters</div>
+      <div class="kpi-value" id="kpi-total-clusters">-</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Active Clusters</div>
+      <div class="kpi-value" id="kpi-active-clusters">-</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Resolved Clusters</div>
+      <div class="kpi-value" id="kpi-resolved-clusters">-</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Reports</div>
+      <div class="kpi-value" id="kpi-total-reports">-</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Active Work Orders</div>
+      <div class="kpi-value" id="kpi-active-wos">-</div>
+    </div>
+  </div>
+
+  <section id="admin-panel" class="card" hidden>
+    <h2>Admin Monitoring</h2>
+    <p id="admin-system-status" aria-live="polite">System status not checked.</p>
+    <button type="button" class="btn-export" onclick="loadAdminOverview()">Refresh Admin Overview</button>
+    <h3>User Records</h3>
+    <p style="margin-top: 0; font-size: 0.9rem; color: #4b5563;">Read-only monitoring. Passwords are never displayed.</p>
+    <div id="user-list" aria-live="polite">User records will appear here.</div>
+  </section>
+
+  <div class="layout">
+    <div class="card">
+      <h2>1. Drop GPS Pin &amp; Submit Report</h2>
+      <p>Click anywhere on the map to set your pin coordinates.</p>
+      <div id="map"></div>
+
+      <form id="report-form">
+        <div class="coord-row">
+          <div>
+            <label for="latitude">Latitude</label>
+            <input type="number" step="any" min="-90" max="90" id="latitude" value="-1.2921" required />
+          </div>
+          <div>
+            <label for="longitude">Longitude</label>
+            <input type="number" step="any" min="-180" max="180" id="longitude" value="36.8219" required />
+          </div>
+        </div>
+
+        <label for="category">Fault Category</label>
+        <select id="category" required>
+          <option value="Pothole">Pothole</option>
+          <option value="Broken Streetlight">Broken Streetlight</option>
+          <option value="Water Leak">Water Leak</option>
+        </select>
+
+        <label for="description">Description</label>
+        <textarea id="description" rows="2" placeholder="Describe the hazard..." required></textarea>
+
+        <label for="photo-file">Photo Evidence (optional)</label>
+        <input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp" />
+
+        <button type="submit">Submit Report</button>
+      </form>
+      <div id="submit-status"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Prioritized Clusters</h2>
+      <p style="margin-top: 0; font-size: 0.9rem; color: #4b5563;">Click any cluster card to zoom the map to its location.</p>
+      <div class="coord-row" style="margin-bottom: 8px;">
+        <div>
+          <label for="filter-category">Filter by Category</label>
+          <select id="filter-category" onchange="loadClusters()">
+            <option value="All">All Categories</option>
+            <option value="Pothole">Pothole</option>
+            <option value="Broken Streetlight">Broken Streetlight</option>
+            <option value="Water Leak">Water Leak</option>
+          </select>
+        </div>
+        <div>
+          <label for="filter-status">Filter by Status</label>
+          <select id="filter-status" onchange="loadClusters()">
+            <option value="All">All Statuses</option>
+            <option value="Open">Open</option>
+            <option value="Assigned">Assigned</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" class="btn-export" onclick="exportClustersCsv()">Export Filtered Clusters (CSV)</button>
+      <div id="cluster-list">Loading clusters...</div>
+
+      <hr style="margin: 20px 0; border: none; border-top: 1px solid #e5e7eb;" />
+
+      <h2>3. Work Orders</h2>
+      <p id="role-hint" style="margin-top: 0; font-size: 0.9rem; color: #4b5563;"></p>
+      <form id="wo-form">
+        <div class="coord-row">
+          <div>
+            <label for="wo-cluster-id">Cluster ID</label>
+            <input type="number" min="1" id="wo-cluster-id" placeholder="e.g. 1" required />
+          </div>
+          <div>
+            <label for="wo-crew">Assigned Crew</label>
+            <input type="text" id="wo-crew" placeholder="e.g. Roads Crew A" required />
+          </div>
+        </div>
+
+        <label for="wo-notes">Dispatch Notes</label>
+        <input type="text" id="wo-notes" placeholder="Optional instructions..." />
+
+        <button type="submit" id="wo-submit-btn">Create Work Order</button>
+      </form>
+      <button type="button" class="btn-export" onclick="exportWorkOrdersCsv()">Export Work Orders (CSV)</button>
+      <div id="wo-status"></div>
+      <div id="wo-list">Loading work orders...</div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const API_BASE = "http://127.0.0.1:8000";
+    const startLat = -1.2921;
+    const startLng = 36.8219;
+
+    function applySession(email, role, token) {
+      sessionStorage.setItem("civicpulse_token", token);
+      sessionStorage.setItem("civicpulse_user", email);
+      sessionStorage.setItem("civicpulse_role", role);
+      document.getElementById("active-role").value = role;
+      document.getElementById("login-overlay").classList.add("hidden");
+      applyRoleUI();
+    }
+
+    async function logout() {
+      const token = sessionStorage.getItem("civicpulse_token");
+      if (token) {
+        await fetch(`${API_BASE}/api/auth/logout`, {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${token}` }
+        }).catch(() => {});
+      }
+      sessionStorage.removeItem("civicpulse_token");
+      sessionStorage.removeItem("civicpulse_user");
+      sessionStorage.removeItem("civicpulse_role");
+      document.getElementById("login-email").value = "";
+      document.getElementById("login-password").value = "";
+      document.getElementById("login-error").textContent = "";
+      document.getElementById("active-role").value = "Citizen";
+      document.querySelector('input[name="login-role"][value="Citizen"]').checked = true;
+      document.getElementById("login-overlay").classList.remove("hidden");
+      applyRoleUI();
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const email = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-password").value;
+      const role = document.querySelector('input[name="login-role"]:checked')?.value || "Citizen";
+      const errorBox = document.getElementById("login-error");
+
+      if (!email || !password) {
+        errorBox.textContent = "Enter both your email and password.";
+        return;
+      }
+
+      errorBox.textContent = "Signing in...";
+      try {
+        const response = await fetch(`${API_BASE}/api/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password, role })
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          errorBox.textContent = data.detail || "Login failed.";
+          return;
+        }
+        applySession(data.email, data.role, data.access_token);
+      } catch (err) {
+        errorBox.textContent = "Could not reach the CivicPulse backend.";
+      }
+    });
+
+    const map = L.map("map").setView([startLat, startLng], 13);
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "Tiles &copy; Esri"
+    }).addTo(map);
+
+    let pinMarker = L.marker([startLat, startLng], { draggable: true }).addTo(map);
+    const clusterMarkersLayer = L.layerGroup().addTo(map);
+    const clusterMarkerById = new Map();
+    const openClusterReportPanels = new Set();
+
+    function getCurrentRole() {
+      return document.getElementById("active-role")?.value || "Citizen";
+    }
+
+    function getAuthHeaders() {
+      const token = sessionStorage.getItem("civicpulse_token");
+      return token ? { "Authorization": `Bearer ${token}` } : {};
+    }
+
+    async function loadUsers() {
+      const container = document.getElementById("user-list");
+      container.textContent = "Loading user records...";
+
+      try {
+        const response = await fetch(`${API_BASE}/api/users`, {
+          headers: getAuthHeaders()
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          container.textContent = data.detail || "Could not load user records.";
+          return;
+        }
+
+        if (!data.users || data.users.length === 0) {
+          container.textContent = "No user records found.";
+          return;
+        }
+
+        const table = document.createElement("table");
+        table.className = "user-table";
+        const head = table.createTHead().insertRow();
+        ["Name", "Email", "Role", "Created"].forEach((label) => {
+          const cell = document.createElement("th");
+          cell.scope = "col";
+          cell.textContent = label;
+          head.appendChild(cell);
+        });
+        const body = table.createTBody();
+        data.users.forEach((user) => {
+          const row = body.insertRow();
+          [
+            user.full_name,
+            user.email,
+            user.role,
+            user.created_at ? new Date(user.created_at).toLocaleString() : ""
+          ].forEach((value) => {
+            row.insertCell().textContent = value == null ? "" : String(value);
+          });
+        });
+        container.replaceChildren(table);
+      } catch (error) {
+        container.textContent = "Could not reach the CivicPulse backend.";
+      }
+    }
+
+    async function loadAdminOverview() {
+      const status = document.getElementById("admin-system-status");
+      status.textContent = "Checking system status...";
+      try {
+        const response = await fetch(`${API_BASE}/api/dashboard/summary`, {
+          headers: getAuthHeaders()
+        });
+        if (!response.ok) {
+          const data = await response.json();
+          throw new Error(data.detail || "System status check failed.");
+        }
+        status.textContent = "System online. Database-backed dashboard metrics are available.";
+        await loadUsers();
+      } catch (error) {
+        status.textContent = error.message || "System status is unavailable.";
+      }
+    }
+
+    function applyRoleUI() {
+      const sessionRole = sessionStorage.getItem("civicpulse_role");
+      const isPlanner = getCurrentRole() === "Planner" && sessionRole === "Planner";
+      const isAdmin = getCurrentRole() === "Admin" && sessionRole === "Admin";
+      const hint = document.getElementById("role-hint");
+      const woSubmit = document.getElementById("wo-submit-btn");
+      const adminPanel = document.getElementById("admin-panel");
+
+      hint.textContent = isPlanner
+        ? "Planner mode active: you can create work orders and update statuses."
+        : isAdmin
+          ? "Admin mode active: system and user records are read-only."
+          : "Citizen mode active: elevated access requires a Planner or Admin account.";
+
+      if (woSubmit) {
+        woSubmit.disabled = !isPlanner;
+      }
+
+      document.querySelectorAll(".wo-status-btn").forEach((btn) => {
+        btn.disabled = !isPlanner;
+      });
+
+      if (adminPanel) {
+        adminPanel.hidden = !isAdmin;
+        if (isAdmin) {
+          loadAdminOverview();
+        } else {
+          document.getElementById("user-list").textContent = "Admin access required.";
+          document.getElementById("admin-system-status").textContent = "System status not checked.";
+        }
+      }
+    }
+
+    function updateInputs(lat, lng) {
+      document.getElementById("latitude").value = lat.toFixed(6);
+      document.getElementById("longitude").value = lng.toFixed(6);
+    }
+
+    map.on("click", (e) => {
+      pinMarker.setLatLng(e.latlng);
+      updateInputs(e.latlng.lat, e.latlng.lng);
+    });
+
+    pinMarker.on("dragend", () => {
+      const pos = pinMarker.getLatLng();
+      updateInputs(pos.lat, pos.lng);
+    });
+
+    document.getElementById("report-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const status = document.getElementById("submit-status");
+      const submitButton = form.querySelector('button[type="submit"]');
+      const latitude = Number(document.getElementById("latitude").value);
+      const longitude = Number(document.getElementById("longitude").value);
+      const photo = document.getElementById("photo-file").files[0];
+
+      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+          !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+        status.textContent = "Enter valid latitude and longitude values.";
+        return;
+      }
+
+      submitButton.disabled = true;
+      status.textContent = photo ? "Uploading photo..." : "Submitting report...";
+      try {
+        let photoUrl = null;
+        if (photo) {
+          const uploadForm = new FormData();
+          uploadForm.append("file", photo);
+          const uploadResponse = await fetch(`${API_BASE}/api/uploads/photo`, {
+            method: "POST",
+            body: uploadForm
+          });
+          const uploadData = await uploadResponse.json();
+          if (!uploadResponse.ok) {
+            throw new Error(uploadData.detail || "Photo upload failed.");
+          }
+          if (!uploadData.photo_url) {
+            throw new Error("The photo upload response did not include a URL.");
+          }
+          photoUrl = uploadData.photo_url;
+        }
+
+        const response = await fetch(`${API_BASE}/api/reports`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            category: document.getElementById("category").value,
+            description: document.getElementById("description").value.trim(),
+            latitude,
+            longitude,
+            photo_url: photoUrl
+          })
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.detail || "Report submission failed.");
+        }
+
+        status.textContent = `Report submitted. Tracking ID: ${data.tracking_id}.`;
+        form.reset();
+        pinMarker.setLatLng([startLat, startLng]);
+        updateInputs(startLat, startLng);
+        await loadClusters();
+      } catch (error) {
+        status.textContent = error.message || "Could not submit the report.";
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+
+    function focusClusterOnMap(clusterId, lat, lng) {
+      map.setView([lat, lng], 16, { animate: true });
+      const marker = clusterMarkerById.get(clusterId);
+      if (marker) {
+        marker.openPopup();
+      }
+      document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    async function loadSummaryKpis() {
+      try {
+        const res = await fetch(`${API_BASE}/api/dashboard/summary`);
+        if (!res.ok) return;
+        const s = await res.json();
+        document.getElementById("kpi-total-clusters").textContent = s.total_clusters ?? 0;
+        document.getElementById("kpi-active-clusters").textContent = s.active_clusters ?? 0;
+        document.getElementById("kpi-resolved-clusters").textContent = s.resolved_clusters ?? 0;
+        document.getElementById("kpi-total-reports").textContent = s.total_reports ?? 0;
+        document.getElementById("kpi-active-wos").textContent = s.active_work_orders ?? 0;
+      } catch (err) {
+        // Keep existing KPI values if backend is temporarily unreachable
+      }
+    }
+
+    function getClusterFilterQueryString() {
+      const selectedCategory = document.getElementById("filter-category")?.value || "All";
+      const selectedStatus = document.getElementById("filter-status")?.value || "All";
+      const params = new URLSearchParams();
+      if (selectedCategory !== "All") {
+        params.set("category", selectedCategory);
+      }
+      if (selectedStatus !== "All") {
+        params.set("status", selectedStatus);
+      }
+      const qs = params.toString();
+      return qs ? `?${qs}` : "";
+    }
+
+    function exportClustersCsv() {
+      const qs = getClusterFilterQueryString();
+      window.open(`${API_BASE}/api/export/clusters.csv${qs}`, "_blank");
+    }
+
+    function exportWorkOrdersCsv() {
+      window.open(`${API_BASE}/api/export/work-orders.csv`, "_blank");
+    }
+
+    async function renderClusterReports(event, clusterId, forceOpen = false) {
+      if (event) {
+        event.stopPropagation();
+      }
+      const panel = document.getElementById(`cluster-reports-${clusterId}`);
+      const btn = document.getElementById(`btn-reports-${clusterId}`);
+      if (!panel) return;
+
+      const isCurrentlyOpen = openClusterReportPanels.has(clusterId);
+      if (!forceOpen && isCurrentlyOpen) {
+        openClusterReportPanels.delete(clusterId);
+        panel.style.display = "none";
+        if (btn) btn.textContent = "View Reports";
+        return;
+      }
+
+      openClusterReportPanels.add(clusterId);
+      panel.style.display = "block";
+      panel.innerHTML = "<p style='margin: 4px 0; color: #6b7280;'>Loading reports...</p>";
+      if (btn) btn.textContent = "Hide Reports";
+
+      try {
+        const res = await fetch(`${API_BASE}/api/clusters/${clusterId}/reports`);
+        const data = await res.json();
+        const reports = data.reports || [];
+
+        if (!reports.length) {
+          panel.innerHTML = "<p style='margin: 4px 0; color: #6b7280;'>No individual reports logged for this cluster yet.</p>";
+          return;
+        }
+
+        panel.innerHTML = reports.map((r) => `
+          <div class="report-entry">
+            <div><strong>Report #${r.report_id}</strong> — <small>${new Date(r.created_at).toLocaleString()}</small></div>
+            <p style="margin: 4px 0;">${r.description}</p>
+            <small>Coords: (${r.latitude}, ${r.longitude})</small>
+            ${r.photo_url ? `<img src="${r.photo_url}" alt="Report #${r.report_id} photo" />` : ""}
+          </div>
+        `).join("");
+      } catch (err) {
+        panel.innerHTML = "<p style='margin: 4px 0; color: #b91c1c;'>Could not load cluster reports.</p>";
+      }
+    }
+
+    async function loadClusters() {
+      const container = document.getElementById("cluster-list");
+      clusterMarkersLayer.clearLayers();
+      clusterMarkerById.clear();
+      const url = `${API_BASE}/api/dashboard/clusters${getClusterFilterQueryString()}`;
+
+      try {
+        const response = await fetch(url);
+        const data = await response.json();
+        container.innerHTML = "";
+
+        if (!data.clusters || data.clusters.length === 0) {
+          container.innerHTML = "<p>No clusters match the selected filters.</p>";
+          await loadSummaryKpis();
+          return;
+        }
+
+        data.clusters.forEach((c) => {
+          const item = document.createElement("div");
+          item.className = "cluster-item";
+          item.onclick = () => focusClusterOnMap(c.cluster_id, c.latitude, c.longitude);
+
+          const isOpen = openClusterReportPanels.has(c.cluster_id);
+          item.innerHTML = `
+            <strong>Cluster #${c.cluster_id} - ${c.category}</strong>
+            <p>Coords: (${c.latitude}, ${c.longitude})</p>
+            <p>Reports: ${c.frequency_count} | Urgency Score: ${c.urgency_score} | Status: ${c.status}</p>
+            <button type="button" id="btn-reports-${c.cluster_id}" class="btn-reports" onclick="renderClusterReports(event, ${c.cluster_id})">
+              ${isOpen ? "Hide Reports" : "View Reports"}
+            </button>
+            <div id="cluster-reports-${c.cluster_id}" class="cluster-reports-panel" onclick="event.stopPropagation()" style="display: ${isOpen ? "block" : "none"};"></div>
+          `;
+          container.appendChild(item);
+
+          if (isOpen) {
+            renderClusterReports(null, c.cluster_id, true);
+          }
+
+          const marker = L.circleMarker([c.latitude, c.longitude], {
+            radius: 8,
+            color: c.status === "Resolved" ? "#059669" : "#dc2626",
+            fillOpacity: 0.7
+          })
+            .bindPopup(`<b>Cluster #${c.cluster_id}: ${c.category}</b><br>Status: ${c.status}<br>Urgency: ${c.urgency_score}`)
+            .addTo(clusterMarkersLayer);
+
+          clusterMarkerById.set(c.cluster_id, marker);
+        });
+
+        await loadSummaryKpis();
+      } catch (err) {
+        container.innerHTML = "<p>Could not load clusters. Is Uvicorn running on port 8000?</p>";
+      }
+    }
+
+    async function loadWorkOrders() {
+      const container = document.getElementById("wo-list");
+      try {
+        const response = await fetch(`${API_BASE}/api/work-orders`);
+        const data = await response.json();
+        const orders = data.work_orders || [];
+
+        if (!orders.length) {
+          container.innerHTML = "<p>No work orders created yet.</p>";
+          applyRoleUI();
+          await loadSummaryKpis();
+          return;
+        }
+
+        container.innerHTML = orders.map((wo) => `
+          <div class="wo-item">
+            <strong>WO #${wo.work_order_id} — Cluster #${wo.cluster_id} (${wo.category})</strong>
+            <p>Crew: <strong>${wo.assigned_crew}</strong> | Status: <strong>${wo.status}</strong></p>
+            ${wo.notes ? `<p>Notes: ${wo.notes}</p>` : ""}
+            <div class="wo-actions">
+              <button type="button" class="btn-progress wo-status-btn" onclick="updateWoStatus(${wo.work_order_id}, 'In Progress')">In Progress</button>
+              <button type="button" class="btn-resolve wo-status-btn" onclick="updateWoStatus(${wo.work_order_id}, 'Resolved')">Resolve</button>
+            </div>
+          </div>
+        `).join("");
+        applyRoleUI();
+        await loadSummaryKpis();
+      } catch (err) {
+        container.innerHTML = "<p>Could not load work orders.</p>";
+      }
+    }
+
+    async function updateWoStatus(workOrderId, status) {
+      const woStatusBox = document.getElementById("wo-status");
+      try {
+        const response = await fetch(`${API_BASE}/api/work-orders/${workOrderId}/status`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            ...getAuthHeaders()
+          },
+          body: JSON.stringify({ status })
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          woStatusBox.textContent = data.detail || "Could not update work order status.";
+          return;
+        }
+        woStatusBox.textContent = `WO #${workOrderId} updated to ${status}.`;
+        await loadWorkOrders();
+        await loadClusters();
+      } catch (err) {
+        woStatusBox.textContent = "Failed to update work order status.";
+      }
+    }
+
+    document.getElementById("wo-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const woStatusBox = document.getElementById("wo-status");
+      const payload = {
+        cluster_id: parseInt(document.getElementById("wo-cluster-id").value, 10),
+        assigned_crew: document.getElementById("wo-crew").value.trim(),
+        notes: document.getElementById("wo-notes").value.trim()
+      };
+
+      try {
+        const response = await fetch(`${API_BASE}/api/work-orders`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...getAuthHeaders()
+          },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          woStatusBox.textContent = data.detail || "Failed to create work order.";
+          return;
+        }
+        woStatusBox.textContent = `Work order #${data.work_order.work_order_id} created.`;
+        document.getElementById("wo-form").reset();
+        await loadWorkOrders();
+        await loadClusters();
+      } catch (err) {
+        woStatusBox.textContent = "Failed to create work order.";
+      }
+    });
+
+    const savedUser = sessionStorage.getItem("civicpulse_user");
+    const savedRole = sessionStorage.getItem("civicpulse_role");
+    const savedToken = sessionStorage.getItem("civicpulse_token");
+    if (savedUser && savedToken && ["Citizen", "Planner", "Admin"].includes(savedRole)) {
+      applySession(savedUser, savedRole, savedToken);
+    } else {
+      document.getElementById("login-overlay").classList.remove("hidden");
+    }
+
+    applyRoleUI();
+    loadClusters();
+    loadWorkOrders();
+  </script>
+</body>
+</html>
