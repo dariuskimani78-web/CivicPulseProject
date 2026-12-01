@@ -4,8 +4,8 @@ CivicPulse is a web application for reporting and managing local infrastructure 
 
 ## Source files
 
-- `backend/main.py` — FastAPI backend, authentication, report processing, incident clustering, and work-order endpoints.
-- `frontend/index.html` — browser interface for citizens, planners, and administrators.
+- `backend/main.py` - FastAPI backend, authentication, report processing, incident clustering, and work-order endpoints.
+- `frontend/index.html` - browser interface for citizens, planners, and administrators.
 
 ## Requirements
 
