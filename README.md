@@ -48,11 +48,6 @@ With the backend running, open `frontend/index.html` in a browser. The frontend 
 
 Citizen and Planner demo accounts are seeded for local testing when absent. They are for test environments only and must not be used in a production deployment.
 
-## Documentation
-
-- [System implementation and testing chapter](./CivicPulse_Chapter_3.md)
-- [Word version of Chapter 3](./CivicPulse_Chapter_3.docx)
-
 ## Security notes
 
 - `DATABASE_URL` is required at runtime; no database password is stored in this repository.
